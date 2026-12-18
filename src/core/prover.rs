@@ -208,7 +208,7 @@ pub fn prove_global(mut ledger: Ledger) -> Result<(FinalProof, MerkleTree, Vec<u
         }
 
         let proof = circuit_ref
-            .prove_batch_circuit(&ledger.asset_prices, chunk, &leaf_hashes)
+            .prove_batch_circuit(&ledger.asset_prices, chunk, &account_nonces[count * BATCH_SIZE..])
             .unwrap();
 
         // add to the merkle tree leafs

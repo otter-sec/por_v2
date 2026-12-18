@@ -7,16 +7,11 @@ pub mod types;
 pub mod utils;
 
 use anyhow::{Context, Result};
-use circuits::recursive_circuit::RecursiveCircuit;
 use clap::{Args, Parser, Subcommand};
 use config::*;
 use core::prover::*;
 use core::verifier::{verify_root, verify_user_inclusion};
 use merkle_tree::*;
-use plonky2::hash::hash_types::HashOut;
-use plonky2::plonk::circuit_data::VerifierCircuitData;
-use plonky2::plonk::config::GenericHashOut;
-use plonky2::plonk::proof::ProofWithPublicInputs;
 use regex::Regex;
 use std::fs::File;
 use std::time::Instant;
@@ -317,6 +312,7 @@ fn main() -> Result<()> {
                 std::fs::read_dir(".").context(format_error("Failed to read current directory"))?;
 
             // iterate over the entries in the current directory
+            let mut checked = 0;
             for entry in entries.flatten() {
                 // check the filename against the regex
                 let filename = entry.file_name().to_string_lossy().to_string();
@@ -337,6 +333,7 @@ fn main() -> Result<()> {
 
                     // Verify the inclusion proof
                     verify_user_inclusion(final_proof.clone(), inclusion_proof);
+                    checked += 1;
 
                     log_success!(
                         "Successfully verified inclusion proof for file: {}",
@@ -345,7 +342,11 @@ fn main() -> Result<()> {
                 }
             }
             println!();
-            log_success!("All inclusion proofs are valid!");
+            if checked == 0 {
+                log_warning!("No inclusion proof files found in this directory, no proof was checked!");
+            } else {
+                log_success!("All inclusion proofs are valid!");
+            }
         }
         Commands::Version => {
             println!("PoR version: v{}", env!("CARGO_PKG_VERSION"));

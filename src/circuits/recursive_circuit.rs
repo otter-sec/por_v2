@@ -9,7 +9,7 @@ use plonky2::plonk::proof::{ProofWithPublicInputs, ProofWithPublicInputsTarget};
 use plonky2::plonk::prover::prove;
 use plonky2::util::serialization::gate_serialization::log::Level;
 use plonky2::util::timing::TimingTree;
-use crate::utils::circuit_helper::*;
+use plonky2::field::types::Field;
 
 #[derive(Debug)]
 pub struct RecursiveCircuit {
@@ -43,8 +43,8 @@ impl RecursiveCircuit {
         let mut inner_targets = Vec::new();
         for _ in 0..RECURSIVE_SIZE {
             let proof_target = builder.add_virtual_proof_with_pis(&inner_circuit.common);
-            let verify_target = builder
-                .add_virtual_verifier_data(inner_circuit.common.config.fri_config.cap_height);
+            // must be a constant: it pins the inner circuit into this circuit's digest
+            let verify_target = builder.constant_verifier_data(&inner_circuit.verifier_only);
 
             // create targets for summed balances of batch circuit (input)
             // let batch_balance = builder.add_virtual_targets(asset_count);
@@ -77,16 +77,9 @@ impl RecursiveCircuit {
                 let new_summed_bal = builder.add(inner_data.asset_balances[i], final_balances[i]);
 
                 // CONSTRAINT: check if not overflowing
-                // the only way to overflow is if two positive numbers are added together and the result is negative
-                // since we allow overflows with negative numbers (negative numbers intentionally uses overflows)
-                let is_sum1_positive = is_positive(&mut builder, inner_data.asset_balances[i]);
-                let is_sum2_positive = is_positive(&mut builder, final_balances[i]);
-                let is_both_positive = builder.and(is_sum1_positive, is_sum2_positive);
-                let is_result_negative = is_negative(&mut builder, new_summed_bal);
-                
-                let is_overflow = builder.and(is_both_positive, is_result_negative);
-                let is_not_overflow = builder.not(is_overflow);
-                builder.assert_bool(is_not_overflow);
+                // inputs are in [-2^62, 2^62): keeping every partial sum in that range rules out wrap-around
+                let shifted = builder.add_const(new_summed_bal, F::from_canonical_u64(1 << 62));
+                builder.range_check(shifted, 63);
 
                 final_balances[i] = new_summed_bal;
             }

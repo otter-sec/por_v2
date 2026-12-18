@@ -27,7 +27,7 @@ ledgers_set = {}
 assets_set = {}
 
 NUMBER_OF_ASSETS = 53
-NUMBER_OF_CUSTOMERS = 32_000
+NUMBER_OF_CUSTOMERS = 1_100_000
 
 # generate test_assets
 

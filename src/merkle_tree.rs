@@ -169,14 +169,16 @@ impl MerkleTree {
     fn verify_recursive(root_node: &Node) -> bool{
         // check if the node is a leaf
         if root_node.children.is_none() {
-            return true;
+            return root_node.hash.is_some();
         }
 
         // check if the node has children
         if let Some(ref children) = root_node.children {
             for child in children {
                 // recursively verify each child
-                Self::verify_recursive(child);
+                if !Self::verify_recursive(child){
+                    return false;
+                }
             }
         }
 

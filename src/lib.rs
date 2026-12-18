@@ -34,10 +34,7 @@ pub use config::{BATCH_SIZE, RECURSIVE_SIZE, C, D, F, H};
 
 use anyhow::Result;
 use crate::core::prover::*;
-use crate::core::verifier::{verify_root, verify_user_inclusion};
-use crate::merkle_tree::*;
-use crate::types::*;
-use crate::utils::logger::*;
+use crate::core::verifier::verify_root;
 
 /// Feature: Prove - Generates a global proof of reserves from a ledger file
 pub fn prove_from_file(ledger_file_path: &str, output_dir: Option<&str>) -> Result<(FinalProof, MerkleTree, Vec<u64>)> {
